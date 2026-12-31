@@ -1,0 +1,28 @@
+name: overnight-artifacts
+on:
+  push:
+    branches: [overnight/artifacts]
+  workflow_dispatch:
+jobs:
+  producer:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    steps:
+      - run: |
+          echo "artifact-payload-${{ github.sha }}" > artifact.txt
+          sha256sum artifact.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: overnight-artifact
+          path: artifact.txt
+  consumer:
+    needs: producer
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: overnight-artifact
+          path: downloaded
+      - run: |
+          set -eu
+          test "$(cat downloaded/artifact.txt)" = "artifact-payload-${{ github.sha }}"
+          echo "artifact-between-jobs-ok"

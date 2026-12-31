@@ -1,0 +1,22 @@
+name: overnight-docker
+on:
+  push:
+    branches: [overnight/docker]
+  workflow_dispatch:
+jobs:
+  docker-layers:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cold docker build
+        run: |
+          DOCKER_BUILDKIT=1 docker build --progress=plain -t overnight-layers:cold -f .overnight/Dockerfile . 2>&1 | tee cold-build.log
+          echo "cold_cached_lines=$(grep -c CACHED cold-build.log || true)"
+      - name: Edit leaf source
+        run: echo "leaf change ${{ github.run_id }}" >> .overnight/context.txt
+      - name: Cached docker build
+        run: |
+          DOCKER_BUILDKIT=1 docker build --progress=plain -t overnight-layers:cached -f .overnight/Dockerfile . 2>&1 | tee cached-build.log
+          echo "cached_cached_lines=$(grep -c CACHED cached-build.log || true)"
+          test "$(grep -c CACHED cached-build.log || true)" -ge 1

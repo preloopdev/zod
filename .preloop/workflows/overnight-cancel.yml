@@ -1,0 +1,15 @@
+name: overnight-cancel
+on:
+  push:
+    branches: [overnight/cancel]
+  workflow_dispatch:
+jobs:
+  sleepy:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    timeout-minutes: 10
+    steps:
+      - name: Start and sleep
+        run: |
+          echo "sleep_started $(date -u +%FT%TZ) attempt=${{ github.run_attempt }}"
+          sleep 45
+          echo "sleep_finished"

@@ -1,0 +1,41 @@
+name: overnight-oidc
+on:
+  push:
+    branches: [overnight/oidc]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  oidc:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    steps:
+      - uses: actions/checkout@v7
+      - name: Request and validate OIDC token
+        run: |
+          set -eu
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+          python3 - <<'PY'
+          import os, urllib.parse
+          print("oidc_url_host=" + urllib.parse.urlparse(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]).netloc)
+          PY
+          curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=overnight-test" -o token.json
+          python3 - <<'PY'
+          import base64, json
+          d = json.load(open("token.json"))
+          t = d["value"]
+          h, p, s = t.split(".")
+          pad = lambda x: x + "=" * (-len(x) % 4)
+          hdr = json.loads(base64.urlsafe_b64decode(pad(h)))
+          claims = json.loads(base64.urlsafe_b64decode(pad(p)))
+          print("token_len", len(t))
+          print("header", json.dumps(hdr, sort_keys=True))
+          aud = claims.get("aud")
+          print("claims", json.dumps({k: claims.get(k) for k in ("iss","aud","sub","exp","iat","ref","repository","workflow")}, sort_keys=True))
+          assert aud in ("overnight-test", ["overnight-test"]), aud
+          assert isinstance(claims.get("iss"), str) and claims["iss"].startswith("https://"), claims.get("iss")
+          assert claims.get("exp") and claims.get("iat")
+          print("oidc-ok")
+          PY

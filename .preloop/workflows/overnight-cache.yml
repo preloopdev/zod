@@ -1,0 +1,35 @@
+name: overnight-cache
+on:
+  push:
+    branches: [overnight/cache-a, overnight/cache-b]
+  workflow_dispatch:
+jobs:
+  cache-1gb:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore cache by prefix fallback
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: cache-1gb.bin
+          key: overnight-1gb-${{ github.run_id }}
+          restore-keys: |
+            overnight-1gb-
+      - name: Report hit or create 1 GiB
+        run: |
+          set -eu
+          echo "cache_hit=${{ steps.restore.outputs.cache-hit }}"
+          if [ -f cache-1gb.bin ]; then
+            stat -c 'restored_bytes=%s' cache-1gb.bin
+          else
+            echo "restored_bytes=0"
+            head -c 1073741824 /dev/urandom > cache-1gb.bin
+            stat -c 'created_bytes=%s' cache-1gb.bin
+          fi
+      - name: Save 1 GiB cache
+        uses: actions/cache/save@v6
+        with:
+          path: cache-1gb.bin
+          key: overnight-1gb-${{ github.run_id }}
