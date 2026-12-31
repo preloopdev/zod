@@ -1,7 +1,7 @@
 name: overnight-share
 on:
   push:
-    branches: [overnight/share-a, overnight/share-b]
+    branches: [overnight/share-b]
   pull_request:
     branches: [overnight/share-a, overnight/share-b]
   workflow_dispatch:
