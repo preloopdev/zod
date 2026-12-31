@@ -1,0 +1,22 @@
+name: overnight-share
+on:
+  push:
+    branches: [overnight/share-a, overnight/share-b]
+  pull_request:
+    branches: [overnight/share-a, overnight/share-b]
+  workflow_dispatch:
+jobs:
+  share-first:
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    steps:
+      - name: Share first job
+        run: |
+          echo "share_first event=${{ github.event_name }} sha=${{ github.sha }}"
+          sleep 20
+          echo "share_first_done"
+  share-second:
+    needs: share-first
+    runs-on: preloop-ubuntu-24.04-4vcpu-16gb
+    steps:
+      - name: Share second job
+        run: echo "share_second event=${{ github.event_name }} sha=${{ github.sha }}"
